@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Face Detection</title>
+<style>
+    body { background:#111; color:#0f0; font-family:Arial; text-align:center; }
+    #wrap { position:relative; width:480px; height:360px; margin:auto; }
+    video, canvas { position:absolute; top:0; left:0; }
+    video { border:2px solid #0f0; }
+    #log { margin-top:380px; height:100px; overflow:auto; background:#000; padding:10px; border:2px solid #0f0; width:480px; margin:auto; text-align:left;}
+</style>
+</head>
+<body>
+
+<h2>🙂 Face Detection</h2>
+
+<div id="wrap">
+    <video id="video" width="480" height="360" autoplay muted playsinline></video>
+    <canvas id="canvas" width="480" height="360"></canvas>
+</div>
+
+<div id="log"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const logDiv = document.getElementById("log");
+
+function log(msg) {
+    const time = new Date().toLocaleTimeString();
+    logDiv.innerHTML += `[${time}] ${msg}<br>`;
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+async function start() {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video:true });
+    log("Camera access granted");
+
+    await faceapi.nets.tinyFaceDetector.loadFromUri(
+        "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights"
+    );
+    log("Face model loaded");
+
+    video.onplaying = detect;
+}
+
+async function detect() {
+    // Detect faces
+    const detections = await faceapi.detectAllFaces(
+        video,
+        new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 })
+    );
+
+    // Resize detections to video size
+    const resizedDetections = faceapi.resizeResults(detections, {
+        width: video.width,
+        height: video.height
+    });
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    if(resizedDetections.length > 0) log("🙂 Face detected");
+
+    resizedDetections.forEach(d => {
+        const b = d.box;
+        ctx.strokeStyle = "lime";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x, b.y, b.width, b.height);
+    });
+
+    requestAnimationFrame(detect);
+}
+
+start();
+</script>
+
+</body>
+</html>
